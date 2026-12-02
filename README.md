@@ -1,29 +1,88 @@
+<div align="center">
+
 # VeriScience
 
-VeriScience v0.1 audits tabular computational experiments and runs explicitly
-declared statistical comparisons. It runs locally on CPU under the MIT license.
+### Catch experiment errors before they become conclusions.
 
-## Install and run
+Audit computational experiments, compare results using your declared design,
+and share a report that records exactly what ran.
 
-From the repository root with Python 3.12:
+**Python 3.12** · **MIT licensed** · **Runs locally on CPU**
+
+[Quickstart](#quickstart) · [See an audit](#see-an-audit) · [Dashboard](#dashboard) · [Input contract](#input-contract)
+
+</div>
+
+## From experiment to audit
+
+```mermaid
+flowchart LR
+    CSV["Experiment CSV"] --> Audit["Validate and audit"]
+    Design["Design JSON"] --> Audit
+    Audit --> Tests["Run declared comparisons"]
+    Audit --> Findings["Flag data issues"]
+    Tests --> Report["JSON and Markdown reports"]
+    Findings --> Report
+```
+
+- **Find data problems early.** Check for missing seeds, duplicate observations,
+  invalid values, inconsistent sample sizes, and possible sample overlap.
+- **Make the design explicit.** Choose a paired t-test, independent Welch t-test,
+  or Mann–Whitney U test. Paired comparisons require a declared matching key.
+- **Give results context.** Report effect sizes, bootstrap intervals, adjusted
+  p-values, input fingerprints, and statistical library versions.
+
+## Quickstart
+
+From the repository root with Python 3.12, install VeriScience and audit the
+included clean experiment.
 
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e '.[dev]'
-veriscience audit examples/clean.csv examples/design.json -o /tmp/veriscience-audit.json
-veriscience report /tmp/veriscience-audit.json -o /tmp/veriscience-audit.md
+python -m pip install -e .
+veriscience audit examples/clean.csv examples/design.json -o audit.json
+veriscience report audit.json -o audit.md
+```
+
+Open `audit.md` for the readable report or use `audit.json` in a script.
+Omit `--output` to write to stdout.
+
+## See an audit
+
+The [clean synthetic experiment](examples/clean.csv) has 24 observations across
+two metrics. These results come from the included [design](examples/design.json).
+Intervals are 95% bootstrap intervals for the candidate-minus-baseline mean difference.
+
+| Comparison | Test | Holm-adjusted p | Mean difference interval |
+| --- | --- | ---: | ---: |
+| Accuracy | Paired t-test | 0.0072 | [0.0233, 0.0450] |
+| Latency | Welch t-test | 0.0386 | [−4.667, −1.000] |
+| Latency | Mann–Whitney U | 0.0386 | [−4.667, −1.000] |
+
+Run the same design against the [defective fixture](examples/defective.csv) to
+see missing seeds, a duplicate, an invalid value, sample-size discrepancies,
+and potential sample overlap in the report.
+
+```bash
+veriscience audit examples/defective.csv examples/design.json -o defective-audit.json
+```
+
+| Exit code | Meaning |
+| --- | --- |
+| `0` | Audit completed without errors. Warnings may be present. |
+| `1` | Audit found errors and wrote a JSON report. |
+| `2` | Input or I/O failure. |
+
+## Dashboard
+
+```bash
 streamlit run src/veriscience/dashboard.py
 ```
 
-In Streamlit, upload `examples/clean.csv` and `examples/design.json`.
-Select a comparison to see individual observations, distributions, and the
-statistical summary. Download the full audit in JSON or Markdown.
-
-The CLI writes to stdout when `--output` is omitted. Exit code 0 means the
-command succeeded without audit errors. Exit code 1 means audit errors were
-reported and JSON was still emitted. Exit code 2 indicates an input or I/O
-failure. Warnings alone keep exit code 0.
+Upload `examples/clean.csv` and `examples/design.json`. Select a comparison
+to explore its box plot and individual observations alongside the statistical
+summary. Download the full audit in JSON or Markdown.
 
 ## Input contract
 
@@ -74,17 +133,17 @@ values in both arms. An independent comparison uses `welch_t` or
   Dependency upgrades can change numerical results. Reports can contain
   experiment and sample identifiers supplied in the input.
 
-## Examples and development
+## Contributing
 
-`examples/defective.csv` includes a missing observation, a duplicate, an
-invalid value, and a shared sample ID. Regenerate the committed datasets and
-run the checks with:
+Install the development tools, regenerate the deterministic fixtures, and run
+the same checks as GitHub Actions.
 
 ```bash
+python -m pip install -e '.[dev]'
 python examples/generate.py
 ruff check .
 pytest -q
 ```
 
-GitHub Actions runs Ruff and Pytest on Python 3.12. The Codespaces configuration
-installs the development extra and forwards Streamlit port 8501.
+Codespaces installs the development extra and forwards Streamlit port 8501.
+See the [contributor guide](AGENTS.md) and [MIT license](LICENSE).
