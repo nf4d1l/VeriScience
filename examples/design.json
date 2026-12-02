@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "expected_seeds": {
+    "baseline": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "candidate": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ]
+  },
+  "comparisons": [
+    {
+      "name": "Accuracy paired",
+      "metric": "accuracy",
+      "a": "candidate",
+      "b": "baseline",
+      "design": "paired",
+      "test": "paired_t",
+      "pair_key": "seed"
+    },
+    {
+      "name": "Latency Welch",
+      "metric": "latency",
+      "a": "candidate",
+      "b": "baseline",
+      "design": "independent",
+      "test": "welch_t"
+    },
+    {
+      "name": "Latency ranks",
+      "metric": "latency",
+      "a": "candidate",
+      "b": "baseline",
+      "design": "independent",
+      "test": "mann_whitney"
+    }
+  ],
+  "alpha": 0.05,
+  "correction": "holm",
+  "bootstrap_iterations": 2000,
+  "random_seed": 2026
+}
